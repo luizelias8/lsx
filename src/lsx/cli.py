@@ -17,13 +17,13 @@ def build_parser() -> argparse.ArgumentParser:
         prog='lsx',
         description='Lista arquivos e diretórios',
         epilog='Exemplo: lsx src/ -la',
-        formatter_class=argparse.RawDescriptionHelpFormatter, # Preserva a formatação do texto de ajuda (description e epilog).
+        formatter_class=argparse.RawDescriptionHelpFormatter,
     )
 
     parser.add_argument(
         '--version',
         action='version',
-        version=f'%(prog)s {__version__}', # %(prog)s é uma variável especial do argparse. Ela é substituída automaticamente pelo nome do programa definido no argumento prog do ArgumentParser (ou pelo nome do script, se prog não for especificado).
+        version=f'%(prog)s {__version__}',
     )
 
     # nargs='?' → aceita zero ou um valor
@@ -51,6 +51,31 @@ def build_parser() -> argparse.ArgumentParser:
         help='Formato longo: permissões, tamanho, data e nome',
     )
 
+    parser.add_argument(
+        '-f', '--filter',
+        choices=['tudo', 'arquivos', 'dirs'],
+        default='tudo',
+        dest='filtro',
+        metavar='TIPO',
+        help='Filtrar por tipo: tudo (padrão), arquivos ou dirs',
+    )
+
+    parser.add_argument(
+        '-s', '--sort',
+        choices=['nome', 'tamanho', 'data'],
+        default='nome',
+        dest='ordenar_por',
+        metavar='CRITÉRIO',
+        help='Ordenar por: nome (padrão), tamanho ou data',
+    )
+
+    parser.add_argument(
+        '-r', '--recursive',
+        action='store_true',
+        dest='recursivo',
+        help='Lista subdiretórios de forma recursiva',
+    )
+
     return parser
 
 
@@ -59,7 +84,13 @@ def main(argv: list[str] | None = None) -> None:
     args = parser.parse_args(argv)
 
     try:
-        entradas = listar_arquivos(args.path, mostrar_ocultos=args.mostrar_ocultos)
+        entradas = listar_arquivos(
+            args.path,
+            mostrar_ocultos=args.mostrar_ocultos,
+            filtro=args.filtro,
+            ordenar_por=args.ordenar_por,
+            recursivo=args.recursivo,
+        )
     except DiretorioNaoEncontradoError as e:
         print(f'Erro: {e}', file=sys.stderr)
         sys.exit(1)

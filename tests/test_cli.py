@@ -81,3 +81,64 @@ def test_main_diretorio_atual_padrao(capsys):
     main([])
     # só verifica que não crashou; não valida o conteúdo
     capsys.readouterr()
+
+
+# ---------------------------------------------------------------------------
+# novas flags: -f, -s, -r
+# ---------------------------------------------------------------------------
+
+def test_parser_filtro_padrao():
+    args = build_parser().parse_args([])
+    assert args.filtro == 'tudo'
+
+def test_parser_filtro_arquivos():
+    args = build_parser().parse_args(['-f', 'arquivos'])
+    assert args.filtro == 'arquivos'
+
+def test_parser_filtro_dirs():
+    args = build_parser().parse_args(['-f', 'dirs'])
+    assert args.filtro == 'dirs'
+
+def test_parser_filtro_invalido():
+    with pytest.raises(SystemExit):
+        build_parser().parse_args(['-f', 'invalido'])
+
+def test_parser_sort_padrao():
+    args = build_parser().parse_args([])
+    assert args.ordenar_por == 'nome'
+
+def test_parser_sort_tamanho():
+    args = build_parser().parse_args(['-s', 'tamanho'])
+    assert args.ordenar_por == 'tamanho'
+
+def test_parser_sort_data():
+    args = build_parser().parse_args(['-s', 'data'])
+    assert args.ordenar_por == 'data'
+
+def test_parser_sort_invalido():
+    with pytest.raises(SystemExit):
+        build_parser().parse_args(['-s', 'invalido'])
+
+def test_parser_recursivo():
+    args = build_parser().parse_args(['-r'])
+    assert args.recursivo is True
+
+def test_main_filtro_apenas_arquivos(diretorio_simples, capsys):
+    main([str(diretorio_simples), '-f', 'arquivos'])
+    saida = capsys.readouterr().out
+    assert 'subdir/' not in saida
+    assert 'arquivo.txt' in saida
+
+def test_main_filtro_apenas_dirs(diretorio_simples, capsys):
+    main([str(diretorio_simples), '-f', 'dirs'])
+    saida = capsys.readouterr().out
+    assert 'subdir/' in saida
+    assert 'arquivo.txt' not in saida
+
+def test_main_recursivo_lista_subdirs(capsys, tmp_path):
+    sub = tmp_path / 'sub'
+    sub.mkdir()
+    (sub / 'profundo.txt').write_text('x')
+    main([str(tmp_path), '-r'])
+    saida = capsys.readouterr().out
+    assert 'profundo.txt' in saida

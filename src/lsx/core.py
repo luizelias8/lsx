@@ -62,17 +62,58 @@ def _tamanho_legivel(bytes: int) -> str:
     return f'{bytes:.1f} TB'
 
 
+def _criar_entrada(item: Path) -> EntradaArquivo | None:
+    """
+    Cria um EntradaArquivo a partir de um Path.
+    Retorna None se não for possível acessar os metadados.
+    """
+    try:
+        st = item.stat()
+    except PermissionError:
+        return None
+
+    return EntradaArquivo(
+        nome=item.name,
+        caminho=item,
+        is_dir=item.is_dir(),
+        tamanho=st.st_size,
+        modificado_em=datetime.fromtimestamp(st.st_mtime),
+        permissoes=_permissoes(st.st_mode, item.is_dir()),
+    )
+
+
+def _ordenar(entradas: list[EntradaArquivo], criterio: str) -> list[EntradaArquivo]:
+    """
+    Ordena a lista de entradas pelo critério informado.
+
+    Critérios válidos: 'nome', 'tamanho', 'data'.
+    """
+    if criterio == 'tamanho':
+        return sorted(entradas, key=lambda e: e.tamanho)
+    if criterio == 'data':
+        return sorted(entradas, key=lambda e: e.modificado_em)
+    # padrão: nome — diretórios primeiro, depois por nome (case-insensitive)
+    return sorted(entradas, key=lambda e: (not e.is_dir, e.nome.lower()))
+
+
 def listar_arquivos(
     caminho: str | Path = '.',
     mostrar_ocultos: bool = False,
+    filtro: str = 'tudo',
+    ordenar_por: str = 'nome',
+    recursivo: bool = False,
 ) -> list[EntradaArquivo]:
     """
     Lista arquivos e diretórios de um caminho.
 
-    Retorna uma lista de EntradaArquivo ordenada por nome,
-    com diretórios antes dos arquivos.
+    Parâmetros:
+        caminho: diretório a listar (padrão: '.')
+        mostrar_ocultos: inclui entradas que começam com '.'
+        filtro: 'tudo', 'arquivos' ou 'dirs'
+        ordenar_por: 'nome', 'tamanho' ou 'data'
+        recursivo: percorre subdiretórios com os.walk
 
-    Levanta DiretorioNaoEncontradoError se o caminho não existir.
+    Levanta DiretorioNaoEncontradoError se o caminho não existir ou não for diretório.
     """
     path = Path(caminho)
 
@@ -84,28 +125,41 @@ def listar_arquivos(
 
     entradas = []
 
-    for item in path.iterdir():
-        if not mostrar_ocultos and item.name.startswith('.'):
-            continue
+    if recursivo:
+        for root, dirs, files in os.walk(path):
+            # controla ocultos dentro do os.walk modificando dirs in-place
+            if not mostrar_ocultos:
+                dirs[:] = [d for d in dirs if not d.startswith('.')]
 
-        try:
-            st = item.stat()
-        except PermissionError:
-            continue
+            if filtro in ('tudo', 'dirs'):
+                for d in dirs:
+                    entrada = _criar_entrada(Path(root) / d)
+                    if entrada:
+                        entradas.append(entrada)
 
-        entradas.append(EntradaArquivo(
-            nome=item.name,
-            caminho=item,
-            is_dir=item.is_dir(),
-            tamanho=st.st_size,
-            modificado_em=datetime.fromtimestamp(st.st_mtime),
-            permissoes=_permissoes(st.st_mode, item.is_dir()),
-        ))
+            if filtro in ('tudo', 'arquivos'):
+                for f in files:
+                    item = Path(root) / f
+                    if not mostrar_ocultos and item.name.startswith('.'):
+                        continue
+                    entrada = _criar_entrada(item)
+                    if entrada:
+                        entradas.append(entrada)
+    else:
+        for item in path.iterdir():
+            if not mostrar_ocultos and item.name.startswith('.'):
+                continue
 
-    # diretórios primeiro, depois por nome (case-insensitive)
-    entradas.sort(key=lambda e: (not e.is_dir, e.nome.lower()))
+            if filtro == 'arquivos' and item.is_dir():
+                continue
+            if filtro == 'dirs' and not item.is_dir():
+                continue
 
-    return entradas
+            entrada = _criar_entrada(item)
+            if entrada:
+                entradas.append(entrada)
+
+    return _ordenar(entradas, ordenar_por)
 
 
 def formatar_simples(entradas: list[EntradaArquivo]) -> str:

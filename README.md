@@ -37,9 +37,27 @@ lsx -a
 lsx -l
 ```
 
+**Filtrar por tipo:**
+```bash
+lsx -f arquivos   # exibe apenas arquivos
+lsx -f dirs       # exibe apenas diretórios
+```
+
+**Ordenar por tamanho ou data:**
+```bash
+lsx -s tamanho
+lsx -s data
+```
+
+**Listar recursivamente:**
+```bash
+lsx -r
+```
+
 **Combinar flags:**
 ```bash
 lsx -la src/
+lsx -r -f arquivos -s tamanho
 ```
 
 **Ver a versão instalada:**
@@ -54,6 +72,9 @@ lsx --version
 | `CAMINHO` | Diretório a listar (padrão: diretório atual) |
 | `-a, --all` | Inclui arquivos e diretórios ocultos (começam com `.`) |
 | `-l` | Formato longo: permissões, tamanho, data e nome |
+| `-f, --filter TIPO` | Filtrar por tipo: `tudo` (padrão), `arquivos` ou `dirs` |
+| `-s, --sort CRITÉRIO` | Ordenar por: `nome` (padrão), `tamanho` ou `data` |
+| `-r, --recursive` | Lista subdiretórios de forma recursiva |
 | `--version` | Exibe a versão instalada |
 
 ## Desenvolvimento

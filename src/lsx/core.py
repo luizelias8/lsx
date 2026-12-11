@@ -55,10 +55,10 @@ def _tamanho_legivel(bytes: int) -> str:
     >>> _tamanho_legivel(500)
     '500 B'
     """
-    for unidade in ('B', 'KB', 'MB', 'GB'):
-        if bytes < 1024:
+    for unidade in ('B', 'kB', 'MB', 'GB'):
+        if bytes < 1000:
             return f'{bytes:.0f} {unidade}' if unidade == 'B' else f'{bytes:.1f} {unidade}'
-        bytes /= 1024
+        bytes /= 1000
     return f'{bytes:.1f} TB'
 
 

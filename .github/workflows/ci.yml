@@ -1,0 +1,35 @@
+name: CI
+
+# Quando o workflow roda
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  test:
+    name: Testes (${{ matrix.os }}, Python ${{ matrix.python-version }})
+
+    # Roda o job em todas as combinações abaixo
+    strategy:
+      fail-fast: false # não cancela as outras combinações se uma falhar
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+        python-version: ["3.12", "3.13"]
+
+    runs-on: ${{ matrix.os }}
+
+    steps:
+      - name: Baixar o código
+        uses: actions/checkout@v4
+
+      - name: Instalar uv e Python ${{ matrix.python-version }}
+        uses: astral-sh/setup-uv@v6
+        with:
+          python-version: ${{ matrix.python-version }}
+
+      - name: Instalar dependências
+        run: uv sync --locked
+
+      - name: Rodar testes
+        run: uv run pytest -v

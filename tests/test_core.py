@@ -44,6 +44,12 @@ def test_tamanho_megabytes():
 def test_tamanho_zero():
     assert _tamanho_legivel(0) == '0 B'
 
+def test_tamanho_usa_base_1024():
+    # Em base 1000 estes valores já mudariam de unidade
+    assert _tamanho_legivel(1000) == '1000 B'
+    assert _tamanho_legivel(1023) == '1023 B'
+    assert _tamanho_legivel(2 * 1024 * 1024) == '2.0 MB'
+
 
 # ---------------------------------------------------------------------------
 # listar_arquivos

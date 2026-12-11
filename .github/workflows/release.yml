@@ -1,0 +1,67 @@
+name: Release
+
+# Roda quando uma tag de versão é enviada (ex.: git push origin v1.2.0)
+on:
+  push:
+    tags: ["v*"]
+
+jobs:
+  build:
+    name: Testar e gerar pacote
+    runs-on: ubuntu-latest
+    steps:
+      - name: Baixar o código
+        uses: actions/checkout@v4
+
+      - name: Instalar uv
+        uses: astral-sh/setup-uv@v6
+
+      # Evita publicar a tag v1.2.0 com o pyproject.toml ainda em 1.1.0
+      - name: Conferir se a tag bate com a versão do pyproject.toml
+        run: |
+          VERSAO="$(uv version --short)"
+          TAG="${GITHUB_REF_NAME#v}"
+          echo "Tag: $TAG | pyproject.toml: $VERSAO"
+          if [ "$TAG" != "$VERSAO" ]; then
+            echo "::error::A tag v$TAG não corresponde à versão $VERSAO do pyproject.toml"
+            exit 1
+          fi
+
+      - name: Instalar dependências
+        run: uv sync --locked
+
+      # Nunca publica sem passar nos testes
+      - name: Rodar testes
+        run: uv run pytest -v
+
+      - name: Gerar pacote (.whl e .tar.gz)
+        run: uv build
+
+      # Guarda dist/ para o próximo job usar
+      - name: Salvar pacote como artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: dist
+          path: dist/
+
+  github-release:
+    name: Criar release no GitHub
+    needs: build # só roda se o job build passar
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write # necessário para criar a release
+    steps:
+      - name: Baixar o pacote gerado no job build
+        uses: actions/download-artifact@v4
+        with:
+          name: dist
+          path: dist/
+
+      - name: Criar release com os arquivos anexados
+        run: >
+          gh release create "$GITHUB_REF_NAME" dist/*
+          --repo "$GITHUB_REPOSITORY"
+          --title "$GITHUB_REF_NAME"
+          --generate-notes
+        env:
+          GH_TOKEN: ${{ github.token }}
